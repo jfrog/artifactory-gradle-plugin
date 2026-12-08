@@ -90,14 +90,17 @@ public class PluginPublishArtifactsFlagTest extends GradleFunctionalTestBase {
         List<String> arguments = new ArrayList<>(Arrays.asList("clean", "build", Constant.ARTIFACTORY_PUBLISH_TASK_NAME,
                 "-Dartifactory.publish.artifacts=false", "--stacktrace"));
         BuildResult buildResult = Utils.runPluginTasks(gradleVersion, arguments, envVars, false);
-        for (String artifact : TestConsts.EXPECTED_ARTIFACTS) {
-            assertNotDeployed(localRepo + TestConsts.ARTIFACTS_GROUP_ID + artifact);
-        }
-        BuildInfo buildInfo = ValidationUtils.getBuildInfo(artifactoryManager, buildResult);
-        assertNotNull(buildInfo);
-        assertTrue(buildInfo.getModules().size() >= 3);
         Pair<String, String> buildDetails = Utils.getBuildDetails(buildResult);
-        Utils.cleanTestBuilds(artifactoryManager, buildDetails.getLeft(), buildDetails.getRight(), null);
+        try {
+            for (String artifact : TestConsts.EXPECTED_ARTIFACTS) {
+                assertNotDeployed(localRepo + TestConsts.ARTIFACTS_GROUP_ID + artifact);
+            }
+            BuildInfo buildInfo = ValidationUtils.getBuildInfo(artifactoryManager, buildResult);
+            assertNotNull(buildInfo);
+            assertTrue(buildInfo.getModules().size() >= 3);
+        } finally {
+            Utils.cleanTestBuilds(artifactoryManager, buildDetails.getLeft(), buildDetails.getRight(), null);
+        }
     }
 
     private void assertNotDeployed(String path) throws IOException {

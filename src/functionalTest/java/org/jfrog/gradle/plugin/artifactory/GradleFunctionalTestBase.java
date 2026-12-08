@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 
 import static org.jfrog.gradle.plugin.artifactory.TestConsts.MIN_GRADLE_VERSION_CONFIG_CACHE;
@@ -100,7 +101,7 @@ public class GradleFunctionalTestBase {
      * Same as above. "customizeBuildScript" changes the build script of the copied project (for example a flag),
      * so an existing fixture can be reused. It gets the script text and returns the new text.
      */
-    public void runPublishTest(String gradleVersion, Path sourceDir, java.util.function.UnaryOperator<String> customizeBuildScript, ValidationUtils.BuildResultValidation validation) throws IOException {
+    public void runPublishTest(String gradleVersion, Path sourceDir, UnaryOperator<String> customizeBuildScript, ValidationUtils.BuildResultValidation validation) throws IOException {
         // Create test environment
         Utils.createTestDir(sourceDir);
         if (customizeBuildScript != null) {
