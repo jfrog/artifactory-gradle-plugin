@@ -15,7 +15,7 @@ repositories {
     mavenCentral()
 }
 
-val buildInfoVersion = "2.41.22"
+val buildInfoVersion = "2.44.2"
 val fileSpecsVersion = "1.1.2"
 val commonsLangVersion = "3.18.0"
 val commonsIoVersion = "2.14.0"
