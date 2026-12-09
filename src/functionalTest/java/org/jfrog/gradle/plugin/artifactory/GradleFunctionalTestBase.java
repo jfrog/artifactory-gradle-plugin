@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 
 import static org.jfrog.gradle.plugin.artifactory.TestConsts.MIN_GRADLE_VERSION_CONFIG_CACHE;
@@ -93,8 +94,32 @@ public class GradleFunctionalTestBase {
     }
 
     public void runPublishTest(String gradleVersion, Path sourceDir, ValidationUtils.BuildResultValidation validation) throws IOException {
+        runPublishTest(gradleVersion, sourceDir, null, validation);
+    }
+
+    /**
+     * Same as above. "customizeBuildScript" changes the build script of the copied project (for example a flag),
+     * so an existing fixture can be reused. It gets the script text and returns the new text.
+     */
+    public void runPublishTest(String gradleVersion, Path sourceDir, UnaryOperator<String> customizeBuildScript, ValidationUtils.BuildResultValidation validation) throws IOException {
         // Create test environment
         Utils.createTestDir(sourceDir);
+        if (customizeBuildScript != null) {
+            boolean changed = false;
+            for (String name : new String[]{"build.gradle", "build.gradle.kts"}) {
+                Path script = TestConsts.TEST_DIR.toPath().resolve(name);
+                if (Files.exists(script)) {
+                    String original = new String(Files.readAllBytes(script), StandardCharsets.UTF_8);
+                    String customized = customizeBuildScript.apply(original);
+                    changed |= !original.equals(customized);
+                    Files.write(script, customized.getBytes(StandardCharsets.UTF_8));
+                }
+            }
+            // A customization that changes nothing (for example, the fixture text was edited) would make the test pass without testing the flag.
+            if (!changed) {
+                throw new IllegalStateException("The build script customization did not change the build script of " + sourceDir + ". Check that the text to replace exists in the fixture.");
+            }
+        }
         // Normal publish first — ensures Artifactory repos are ready and artifacts are built.
         BuildResult buildResult = Utils.runGradleArtifactoryPublish(gradleVersion, envVars, false);
         validation.validate(buildResult);
