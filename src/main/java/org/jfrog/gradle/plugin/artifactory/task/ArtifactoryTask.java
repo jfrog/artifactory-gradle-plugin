@@ -95,6 +95,8 @@ public class ArtifactoryTask extends DefaultTask {
     private String projectName;
     private String projectGroup;
     private String projectVersion;
+    // project.version when publications were snapshotted; a publication whose version equals it tracks project.version
+    private String snapshotProjectVersion;
     private Map<String, String> configSnapshot;
     private Map<String, String> rootConfigSnapshot;
     private boolean hasSignTasks = false;
@@ -353,6 +355,7 @@ public class ArtifactoryTask extends DefaultTask {
         this.projectName = project.getName();
         this.projectGroup = project.getGroup().toString();
         this.projectVersion = project.getVersion().toString();
+        this.snapshotProjectVersion = this.projectVersion;
 
         // Snapshot configs for execution time
         ArtifactoryPluginConvention ext = ExtensionsUtils.getExtensionWithPublisher(project);
@@ -599,8 +602,10 @@ public class ArtifactoryTask extends DefaultTask {
         // extractModuleInfo() (which resolves publication data by name from this same list) and the deploy
         // loop below agree on the version. Otherwise the .module file deploys at the original snapshot
         // version while .pom / jar deploy at the substituted version, producing broken metadata.
+        // Only publications that tracked project.version are substituted; an explicit publication version is kept.
         if (projectVersion != null) {
-            mavenPublicationSnapshots.replaceAll(data -> projectVersion.equals(data.getVersion()) ? data
+            mavenPublicationSnapshots.replaceAll(data -> projectVersion.equals(data.getVersion())
+                    || !Objects.equals(snapshotProjectVersion, data.getVersion()) ? data
                     : new MavenPublicationData(data.getName(), data.getGroupId(), data.getArtifactId(), projectVersion, data.getArtifacts()));
         }
         publicationExtractor.extractModuleInfo();
